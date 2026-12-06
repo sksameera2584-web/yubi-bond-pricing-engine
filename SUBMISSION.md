@@ -1,43 +1,38 @@
-# Problem 1 – High-Precision Bond Pricing Engine
+# Problem 1 – High-Precision Bond Pricing Engine (scoped prototype)
 
-**Candidate Name:** Shaik Sameera Begum  
-**Institution \& Roll Identifier:** Vellore Institute of Technology, Amaravati | 23BCE20126  
+**Candidate Name:** SHAIK SAMEERA BEGUM 
+**Institution & Roll Identifier:** Vellore Institute of Technology, Amaravati | 23BCE20126  
 **GitHub Repository Link:** https://github.com/sksameera2584-web/yubi-bond-pricing-engine  
-**Target Commit Hash:** TO\_BE\_FILLED\_AFTER\_FINAL\_PUSH
+**Target Commit Hash:** UPDATE_AFTER_FINAL_CORRECTION_COMMIT
 
-## 1\. Problem Definition
+## 1. Problem Definition
 
-The task is to calculate the theoretical value of a fixed-rate bond from its face value, coupon rate, market yield, coupon frequency, settlement date, and maturity date. Future coupon and principal cash flows must be discounted to settlement. The prototype also reports accrued interest and clean and dirty prices.
+The selected challenge asks for a deterministic bond-pricing engine. This submission is a scoped prototype for regular fixed-rate bonds: it generates coupon and principal cash flows, discounts them to settlement, and reports accrued interest plus clean and dirty prices.
 
-## 2\. Solution Approach with Use Case
+## 2. Solution Approach with use case
 
-A user enters bond terms through a command-line interface. The application validates the inputs, generates coupon dates, calculates each future cash flow, discounts the cash flows, and displays accrued interest and bond prices. Annual and semiannual coupon frequencies are supported.
+A user enters face value, annual coupon rate, annual market yield, coupon frequency, settlement date, and maturity date. The program validates the terms, builds future coupon dates, calculates cash flows, discounts them, and prints the valuation. A command-line interface was chosen to keep the prototype simple and reproducible within the available development time.
 
-The command-line interface was selected over a web application to keep the prototype small, easy to run, and focused on pricing correctness.
+## 3. User Interface Design
 
-## 3\. User Interface Design
+The interface is a guided command-line prompt. Rates are entered as decimals (5% as `0.05`); dates use `YYYY-MM-DD`.
 
-The interface is a guided command-line prompt. It requests the face value, coupon rate, annual yield, frequency, settlement date, and maturity date, then prints the accrued interest, dirty price, and clean price.
+## 4. System Architecture & Technical Approach
 
-## 4\. System Architecture \& Technical Approach
+`Bond` stores validated immutable input terms, `BondPricer` performs date and valuation calculations, and `Main` handles user interaction. The periodic coupon is `face value × annual coupon rate / frequency`. The final maturity cash flow includes principal. Dirty price is the sum of future cash flows discounted by `(1 + annual yield / frequency) ^ period fraction`. The period fraction is based on actual days from settlement to payment relative to actual days in the coupon period. Accrued interest is coupon amount multiplied by elapsed days divided by coupon-period days. Clean price equals dirty price minus accrued interest.
 
-The implementation separates the bond input model (`Bond`), pricing calculations (`BondPricer`), and user interaction (`Main`). Coupon dates are generated backwards from maturity in regular six- or twelve-month intervals. For each future coupon date, the coupon amount is face value multiplied by the annual coupon rate divided by frequency. Principal is added to the final maturity cash flow.
+## 5. Invariants, Concurrency & Edge Conditions
 
-The present value is calculated as the sum of each future cash flow divided by `(1 + yield/frequency)` raised to its fractional coupon-period exponent. The fraction is based on actual days from settlement to the next coupon divided by actual days in that coupon period. Accrued interest uses the same elapsed-day fraction. Clean price equals dirty price minus accrued interest.
+The model rejects non-positive face value, negative coupon rate, non-finite inputs, unsupported coupon frequency, settlement on/after maturity, and a non-positive discount base. Tests cover par pricing, yield/price direction, accrued interest, clean/dirty price reconciliation, zero-coupon bonds, and invalid inputs. The CLI is single-request and does not claim concurrent throughput guarantees.
 
-## 5\. Invariants, Concurrency \& Edge Conditions
+## 6. Empirical Benchmarks & Performance Metrics
 
-The application rejects non-positive face value, negative coupon rate, unsupported frequency, settlement on or after maturity, and yields that make the discount base non-positive. It tests par-price behaviour, premium/discount direction, accrued interest, and invalid inputs. The current command-line prototype processes one valuation at a time and does not claim concurrent-call guarantees.
+The automated suite currently contains 11 numerical/validation assertions. It is a correctness check, not a throughput benchmark. No latency or throughput claim is made because a controlled benchmark on the target evaluation environment has not been performed. The application uses the Java standard library and has no third-party runtime dependencies.
 
-## 6\. Empirical Benchmarks \& Performance Metrics
+## 7. Trade-Off Analysis & Scalability Limits
 
-No performance figures are claimed before measurement. The supplied test suite checks numerical behaviour using a tolerance. The sample execution and test output should be recorded with the actual local JDK version and machine details before final submission.
+The prototype prioritizes a small, inspectable implementation and reproducible build over broad convention coverage. At 10× workload, the single-request CLI and repeated date/cash-flow generation would be the first architectural limits. A next iteration would expose a stateless pricing API, add batch processing and concurrency tests, cache immutable schedules where appropriate, and benchmark throughput. Production coverage also requires market-data integration, irregular coupon/stub periods, business-day calendars, multiple day-count conventions, and a properly specified price-elasticity-of-demand model. Those items are not implemented in this prototype.
 
-## 7\. Trade-Off Analysis \& Scalability Limits
+## 8. AI Assistance Audit Log
 
-The prototype prioritizes transparent calculations and zero third-party dependencies over broad convention coverage. At ten times the workload, the main limitation would be one-at-a-time command-line processing. A service version could expose a stateless pricing API, process independent valuations concurrently, cache immutable reference data, and add load tests. Production use would also require explicit calendars, business-day adjustments, irregular coupon schedules, additional day-count conventions, and independent financial validation.
-
-## 8\. AI Assistance Audit Log
-
-AI assistance was used to help plan the project structure, explain the pricing formula, and draft documentation and test ideas. All generated code and calculations must be reviewed and tested by the candidate. During validation, check that coupon-period fractions use the actual number of days in the specific coupon period rather than assuming every period has a fixed number of days; the implementation uses the actual period length for this reason. Any additional AI-generated defect discovered during testing should be recorded here with the failing test, diagnosis, and correction. The candidate should not claim a defect was observed unless it was actually reproduced.
-
+ChatGPT was used to help plan the project, explain formulas, draft code, and propose tests. During review, an AI-generated version incorrectly selected the *following* coupon date as the previous coupon date when calculating accrued interest. This produced an incorrect elapsed-day interval. The defect was diagnosed by tracing the dates for a semiannual bond settling on 2025-04-01 with a 2025-07-01 next coupon. The code was corrected to derive the previous coupon as one coupon interval before the next coupon, and a regression assertion was added. The corrected suite was compiled and all 11 assertions passed in the development environment. The candidate should independently run the tests and be prepared to explain this defect and correction.

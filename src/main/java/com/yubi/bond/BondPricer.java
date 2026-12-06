@@ -28,12 +28,14 @@ public final class BondPricer {
     public static Result price(Bond bond) {
         List<LocalDate> dates = couponDates(bond);
         LocalDate nextCoupon = dates.get(0);
+        // The previous coupon is one regular coupon interval BEFORE the next coupon.
+        // Do not use dates.get(1): that is the coupon AFTER the next coupon.
         LocalDate previousCoupon = nextCoupon.minusMonths(12L / bond.getFrequency());
 
         double periodDays = ChronoUnit.DAYS.between(previousCoupon, nextCoupon);
         double elapsedDays = ChronoUnit.DAYS.between(previousCoupon, bond.getSettlementDate());
-        double fractionToNext = ChronoUnit.DAYS.between(bond.getSettlementDate(), nextCoupon)
-                / periodDays;
+        double daysToNextCoupon = ChronoUnit.DAYS.between(bond.getSettlementDate(), nextCoupon);
+        double fractionToNext = daysToNextCoupon / periodDays;
 
         double coupon = bond.getFaceValue() * bond.getAnnualCouponRate() / bond.getFrequency();
         double accrued = coupon * elapsedDays / periodDays;

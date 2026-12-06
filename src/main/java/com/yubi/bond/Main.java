@@ -27,7 +27,6 @@ public final class Main {
                 LocalDate settlement = LocalDate.parse(scanner.nextLine().trim());
                 System.out.print("Maturity date (YYYY-MM-DD): ");
                 LocalDate maturity = LocalDate.parse(scanner.nextLine().trim());
-
                 runPricing(new Bond(face, coupon, yield, frequency, settlement, maturity));
             } catch (RuntimeException ex) {
                 System.err.println("Input/pricing error: " + ex.getMessage());
